@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mi ubicación</title>
+  <meta name="theme-color" content="#0ea5e9" />
+  <style>
+    :root{
+      --bg: #0b1220;          /* fondo */
+      --card: #111827;        /* tarjetas */
+      --text: #e5e7eb;        /* texto */
+      --muted: #9ca3af;       /* texto secundario */
+      --accent: #0ea5e9;      /* acento */
+      --success: #22c55e;     /* éxito */
+      --danger: #ef4444;      /* error */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Helvetica, Arial, Noto Sans, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(14,165,233,.2), transparent),
+                  radial-gradient(900px 600px at 120% 0%, rgba(34,197,94,.15), transparent),
+                  var(--bg);
+      color: var(--text);
+    }
+    .wrap{max-width:960px;margin:0 auto;padding:24px}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .brand img{width:40px;height:40px;border-radius:12px;object-fit:cover;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+    h1{font-weight:800;letter-spacing:-.02em;margin:0;font-size: clamp(24px, 3.2vw, 40px)}
+    p{color:var(--muted);margin:.25rem 0 .75rem}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.05);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    .kpi{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:14px}
+    .kpi h3{margin:0 0 6px;font-size:14px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+    .kpi .val{font-size:20px;font-weight:700}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    button, a.btn{
+      appearance:none;border:0;cursor:pointer;padding:12px 14px;border-radius:12px;font-weight:700;
+      background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      color:var(--text);border:1px solid rgba(255,255,255,.12);
+    }
+    button:hover, a.btn:hover{transform:translateY(-1px)}
+    .primary{background: linear-gradient(180deg, rgba(14,165,233,.35), rgba(14,165,233,.15)); border-color: rgba(14,165,233,.5)}
+    .success{background: linear-gradient(180deg, rgba(34,197,94,.35), rgba(34,197,94,.12)); border-color: rgba(34,197,94,.5)}
+    .danger{background: linear-gradient(180deg, rgba(239,68,68,.35), rgba(239,68,68,.12)); border-color: rgba(239,68,68,.5)}
+    code{background:rgba(0,0,0,.35);padding:2px 6px;border-radius:8px}
+    .muted{color:var(--muted)}
+    .hidden{display:none}
+    .footer{opacity:.7;margin-top:16px;font-size:12px}
+    .greeting{font-size:16px}
+    .accent{color:var(--accent)}
+    .linkrow{display:flex;gap:8px;flex-wrap:wrap}
+    .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <img id="logo" alt="logo" class="hidden" />
+      <div>
+        <h1 id="title">Mi ubicación actual</h1>
+        <p class="greeting" id="greeting">Esta página solicita tu ubicación con precisión y la muestra al instante.</p>
+      </div>
+    </div>
+
+    <div class="card" id="statusCard">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="row">
+          <button id="btnGet" class="primary">📍 Obtener mi ubicación</button>
+          <button id="btnWatch" class="btn">▶️ Seguir (watch)</button>
+          <button id="btnStop" class="btn hidden">⏸️ Detener</button>
+        </div>
+        <div class="row">
+          <label class="pill"><input type="checkbox" id="highAcc" checked> Alta precisión</label>
+        </div>
+      </div>
+      <p class="muted" id="permTip">Consejo: si no ves nada, permite el acceso a la ubicación cuando tu navegador te lo pida.</p>
+    </div>
+
+    <div class="grid" style="margin-top:12px">
+      <div class="kpi"><h3>Latitud</h3><div class="val" id="lat">—</div></div>
+      <div class="kpi"><h3>Longitud</h3><div class="val" id="lng">—</div></div>
+      <div class="kpi"><h3>Precisión</h3><div class="val" id="acc">—</div></div>
+      <div class="kpi"><h3>Marca de tiempo</h3><div class="val" id="ts">—</div></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="row linkrow">
+        <a id="gmaps" class="btn" target="_blank" rel="noopener">Abrir en Google Maps</a>
+        <a id="amaps" class="btn" target="_blank" rel="noopener">Abrir en Apple Maps</a>
+        <button id="btnCopy" class="btn">Copiar coordenadas</button>
+        <button id="btnShare" class="btn">Compartir</button>
+        <a id="whats" class="btn" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      </div>
+      <p class="muted" style="margin-top:8px">Formato copiado/compartido: <code>lat, lng (±precisión m)</code></p>
+    </div>
+
+    <div class="footer">
+      <p>Personaliza esta página con parámetros en la URL, por ejemplo: <code>?titulo=Las%20Nutrias&nombre=Ana&accent=%230ea5e9&bg=%230b1220&logo=https%3A%2F%2Fi.imgur.com%2Flogo.png&autostart=true&watch=false</code></p>
+      <p>Funciona sólo bajo <strong>HTTPS</strong> y con consentimiento del usuario. GitHub Pages ya usa HTTPS.</p>
+    </div>
+  </div>
+
+  <script>
+    // --- Utilidades de URL ---
+    const qs = new URLSearchParams(location.search);
+    const getParam = (k, def=null) => (qs.has(k) ? qs.get(k) : def);
+
+    // --- Personalización desde la URL ---
+    const brandTitle = getParam('titulo');
+    const greetName = getParam('nombre');
+    const bg = getParam('bg');
+    const accent = getParam('accent');
+    const logoUrl = getParam('logo');
+    const autostart = (getParam('autostart','false')+"").toLowerCase() === 'true';
+    const startWatch = (getParam('watch','false')+"").toLowerCase() === 'true';
+
+    if (brandTitle) {
+      document.getElementById('title').textContent = brandTitle;
+      document.title = brandTitle + ' · Ubicación';
+    }
+
+    const greet = [];
+    if (greetName) greet.push(`Hola, ${greetName} 👋`);
+    greet.push('Cuando lo permitas, mostraremos tus coordenadas exactas para que las compartas o abras el mapa.');
+    document.getElementById('greeting').textContent = greet.join(' · ');
+
+    if (bg) document.documentElement.style.setProperty('--bg', bg);
+    if (accent) {
+      document.documentElement.style.setProperty('--accent', accent);
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', accent);
+    }
+    if (logoUrl) {
+      const img = document.getElementById('logo');
+      img.src = logoUrl; img.classList.remove('hidden');
+    }
+
+    // --- Geolocalización ---
+    const btnGet = document.getElementById('btnGet');
+    const btnWatch = document.getElementById('btnWatch');
+    const btnStop = document.getElementById('btnStop');
+    const btnCopy = document.getElementById('btnCopy');
+    const btnShare = document.getElementById('btnShare');
+    const whats = document.getElementById('whats');
+    const gmaps = document.getElementById('gmaps');
+    const amaps = document.getElementById('amaps');
+    const highAcc = document.getElementById('highAcc');
+
+    const elLat = document.getElementById('lat');
+    const elLng = document.getElementById('lng');
+    const elAcc = document.getElementById('acc');
+    const elTs  = document.getElementById('ts');
+
+    let watchId = null;
+    let last = null;
+
+    const fmt = (n, digits=6) => (typeof n === 'number' ? n.toFixed(digits) : '—');
+    const fmtTs = (ms) => new Date(ms).toLocaleString();
+
+    function setLinks(lat, lng, acc){
+      const q = `${lat},${lng}`;
+      gmaps.href = `https://maps.google.com/?q=${q}`;
+      amaps.href = `https://maps.apple.com/?ll=${q}`;
+      const text = encodeURIComponent(`${lat}, ${lng} (±${Math.round(acc)} m)`);
+      whats.href = `https://wa.me/?text=${text}`;
+    }
+
+    function show(pos){
+      const { latitude, longitude, accuracy } = pos.coords;
+      last = { latitude, longitude, accuracy, t: pos.timestamp };
+      elLat.textContent = fmt(latitude);
+      elLng.textContent = fmt(longitude);
+      elAcc.textContent = `${Math.round(accuracy)} m`;
+      elTs.textContent = fmtTs(pos.timestamp);
+      setLinks(latitude, longitude, accuracy);
+      document.getElementById('permTip').textContent = accuracy <= 50 ? '¡Listo! Precisión aceptable.' : 'Consejo: activa GPS/alta precisión para mejorar el resultado.';
+    }
+
+    function onError(err){
+      const map = {1:'Permiso denegado',2:'Posición no disponible',3:'Tiempo de espera agotado'};
+      const msg = map[err.code] || err.message || 'Error desconocido';
+      elAcc.textContent = '—';
+      elTs.textContent = fmtTs(Date.now());
+      document.getElementById('permTip').innerHTML = `⚠️ <span class="accent">${msg}</span>. Revisa permisos y activa ubicación.`;
+    }
+
+    function getOnce(){
+      if(!('geolocation' in navigator)){
+        onError({code:0, message:'Este navegador no soporta geolocalización'}); return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        show,
+        onError,
+        { enableHighAccuracy: highAcc.checked, timeout: 15000, maximumAge: 0 }
+      );
+    }
+
+    function startWatching(){
+      if(!('geolocation' in navigator)) return onError({code:0, message:'Geolocalización no disponible'});
+      if (watchId !== null) return; // ya activo
+      watchId = navigator.geolocation.watchPosition(
+        show,
+        onError,
+        { enableHighAccuracy: highAcc.checked, timeout: 20000, maximumAge: 0 }
+      );
+      btnWatch.classList.add('hidden');
+      btnStop.classList.remove('hidden');
+    }
+
+    function stopWatching(){
+      if (watchId !== null){
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      btnStop.classList.add('hidden');
+      btnWatch.classList.remove('hidden');
+    }
+
+    btnGet.addEventListener('click', getOnce);
+    btnWatch.addEventListener('click', startWatching);
+    btnStop.addEventListener('click', stopWatching);
+
+    btnCopy.addEventListener('click', async () => {
+      if (!last) return;
+      const text = `${fmt(last.latitude)}, ${fmt(last.longitude)} (±${Math.round(last.accuracy)} m)`;
+      try{ await navigator.clipboard.writeText(text); btnCopy.textContent='¡Copiado!'; setTimeout(()=>btnCopy.textContent='Copiar coordenadas', 1500);}catch(e){ alert('Copia no disponible: '+e.message); }
+    });
+
+    btnShare.addEventListener('click', async () => {
+      if (!last) return;
+      const text = `${fmt(last.latitude)}, ${fmt(last.longitude)} (±${Math.round(last.accuracy)} m)`;
+      if (navigator.share){
+        try{ await navigator.share({ title: brandTitle || 'Mi ubicación', text, url: location.href }); }catch(e){}
+      } else {
+        alert('El compartir nativo no está disponible en este dispositivo. Usa copiar o WhatsApp.');
+      }
+    });
+
+    // Lanzar automáticamente si se pide en la URL
+    window.addEventListener('load', () => {
+      if (autostart) getOnce();
+      if (startWatch) startWatching();
+    });
+  </script>
+</body>
+</html>
